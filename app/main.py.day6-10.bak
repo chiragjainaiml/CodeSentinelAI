@@ -1,0 +1,46 @@
+from fastapi import FastAPI
+from app.core.config import (
+    APP_NAME,
+    APP_VERSION,
+    APP_ENV,
+    AGENT_ROLES
+)
+
+app = FastAPI(
+    title=APP_NAME,
+    version=APP_VERSION,
+    description="Autonomous Multi-Agent Software Engineering Platform"
+)
+
+
+@app.get("/")
+def root():
+    return {
+        "project": APP_NAME,
+        "version": APP_VERSION,
+        "message": "CodeSentinel AI backend is running"
+    }
+
+
+@app.get("/health")
+def health():
+    return {
+        "status": "healthy",
+        "service": APP_NAME
+    }
+
+
+@app.get("/api/v1/system")
+def system_info():
+    return {
+        "name": APP_NAME,
+        "version": APP_VERSION,
+        "environment": APP_ENV,
+        "agent_roles": AGENT_ROLES,
+        "implemented_agents": [],
+        "architecture_status": "foundation_ready"
+    }
+
+
+from app.api.repository_routes import router as repository_router
+app.include_router(repository_router)
