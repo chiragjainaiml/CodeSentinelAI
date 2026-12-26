@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 import hmac
 import os
 import re
@@ -15,6 +15,9 @@ def api_key_configured() -> bool:
 
 
 def api_key_required() -> bool:
+    # Production always fails closed. Development/test remains opt-in.
+    if os.getenv("APP_ENV", "development").strip().lower() == "production":
+        return True
     return os.getenv("CODE_SENTINEL_REQUIRE_API_KEY", "0").strip().lower() in {"1", "true", "yes"}
 
 

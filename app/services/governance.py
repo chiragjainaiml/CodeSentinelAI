@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 import hashlib, json, os, tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -167,7 +167,18 @@ def restore_patch(root_value: str | Path, patch_id: str, actor: str) -> dict[str
     if hashlib.sha256(target.read_bytes()).hexdigest() != expected:
         raise ValueError("Target changed after patch application; refusing automatic restore.")
     data = backup.read_bytes()
-    target.write_bytes(data)
+    # Atomic restore: write and fsync a temporary sibling, then replace the target.
+    fd, temp_name = tempfile.mkstemp(prefix=target.name, suffix=".codesentinel.restore.tmp", dir=str(target.parent))
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temp_name, target)
+    except Exception:
+        if os.path.exists(temp_name):
+            os.unlink(temp_name)
+        raise
     metadata["status"] = "restored"
     metadata["restored"] = {"actor": actor[:120], "at": _now()}
     _write_json(metadata_path, metadata)
